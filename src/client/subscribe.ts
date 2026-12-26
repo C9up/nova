@@ -62,8 +62,10 @@ export async function registerServiceWorker(
 /**
  * Run the full Web Push subscription dance:
  *  1. Wait for the active Service Worker registration.
- *  2. Call `pushManager.subscribe({ userVisibleOnly, applicationServerKey })`.
- *  3. POST the resulting `PushSubscription.toJSON()` to the Nova endpoint.
+ *  2. Drop a subscription made with another VAPID key: the browser refuses a
+ *     new one while it exists, and the server can no longer push to it.
+ *  3. Call `pushManager.subscribe({ userVisibleOnly, applicationServerKey })`.
+ *  4. POST the resulting `PushSubscription.toJSON()` to the Nova endpoint.
  *
  * Returns the `PushSubscription` on success; throws `E_NOVA_ENDPOINT_REJECTED` on a
  * non-2xx HTTP response, `E_NOVA_SERVICE_WORKER_UNSUPPORTED` on a missing
@@ -85,6 +87,11 @@ export async function subscribe(
 	applicationServerKey.set(decoded);
 	let pushSubscription: PushSubscription;
 	try {
+		const current = await registration.pushManager.getSubscription();
+		const currentKey = current?.options.applicationServerKey;
+		if (current && currentKey && !sameBytes(currentKey, applicationServerKey)) {
+			await current.unsubscribe();
+		}
 		pushSubscription = await registration.pushManager.subscribe({
 			userVisibleOnly: true,
 			applicationServerKey,
@@ -154,6 +161,13 @@ export async function unsubscribe(
 	}
 	if (failure) throw failure;
 	return true;
+}
+
+function sameBytes(buffer: ArrayBuffer, bytes: Uint8Array): boolean {
+	const other = new Uint8Array(buffer);
+	return (
+		other.length === bytes.length && other.every((byte, i) => byte === bytes[i])
+	);
 }
 
 /** `content-type: application/json`, the caller's headers, the bearer shorthand. */

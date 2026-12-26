@@ -39,11 +39,19 @@ function installNavigatorMocks(opts: {
 	subscription: SubscriptionStub;
 	registerSpy?: ReturnType<typeof vi.fn>;
 	subscribeSpy?: ReturnType<typeof vi.fn>;
+	/** What the browser already holds. Default: nothing. */
+	current?: {
+		options: { applicationServerKey: ArrayBuffer | null };
+		unsubscribe: () => Promise<boolean>;
+	};
 }) {
 	const subscribeSpy =
 		opts.subscribeSpy ?? vi.fn().mockResolvedValue(opts.subscription);
 	const registration = {
-		pushManager: { subscribe: subscribeSpy },
+		pushManager: {
+			subscribe: subscribeSpy,
+			getSubscription: vi.fn().mockResolvedValue(opts.current ?? null),
+		},
 	};
 	const registerSpy =
 		opts.registerSpy ?? vi.fn().mockResolvedValue(registration);
@@ -146,6 +154,51 @@ describe("nova > client > subscribe", () => {
 			body: JSON.stringify(SAMPLE_PUSH),
 		});
 		expect(sentHeaders(fetchSpy).get("content-type")).toBe("application/json");
+	});
+
+	it("drops a subscription made with another VAPID key first", async () => {
+		const steps: string[] = [];
+		const subscription: SubscriptionStub = { toJSON: () => SAMPLE_PUSH };
+		installNavigatorMocks({
+			subscription,
+			current: {
+				options: { applicationServerKey: new Uint8Array([4, 1, 2]).buffer },
+				unsubscribe: async () => {
+					steps.push("unsubscribe");
+					return true;
+				},
+			},
+			subscribeSpy: vi.fn(async () => {
+				steps.push("subscribe");
+				return subscription;
+			}),
+		});
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response("{}", { status: 201 })),
+		);
+
+		await subscribe(VAPID_KEY);
+		expect(steps).toEqual(["unsubscribe", "subscribe"]);
+	});
+
+	it("keeps a subscription made with the same VAPID key", async () => {
+		const unsubscribeSpy = vi.fn().mockResolvedValue(true);
+		const key = Uint8Array.from(urlBase64ToUint8Array(VAPID_KEY));
+		installNavigatorMocks({
+			subscription: { toJSON: () => SAMPLE_PUSH },
+			current: {
+				options: { applicationServerKey: key.buffer },
+				unsubscribe: unsubscribeSpy,
+			},
+		});
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response("{}", { status: 201 })),
+		);
+
+		await subscribe(VAPID_KEY);
+		expect(unsubscribeSpy).not.toHaveBeenCalled();
 	});
 
 	it("forwards a Bearer accessToken in the Authorization header", async () => {

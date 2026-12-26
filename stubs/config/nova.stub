@@ -2,7 +2,7 @@
 to: config/nova.ts
 ---
 import { defineConfig, stores } from '@c9up/nova'
-import env from '#start/env'
+import env from '#start/env.js'
 
 // Mint a VAPID key pair for .env with generateVapidKeys() from '@c9up/nova':
 //   node --input-type=module -e "import {generateVapidKeys} from '@c9up/nova'; console.log(generateVapidKeys())"

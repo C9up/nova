@@ -45,7 +45,7 @@ const { publicKey, privateKey } = generateVapidKeys()
 ```ts
 // config/nova.ts
 import { defineConfig } from '@c9up/nova'
-import env from '#start/env'
+import env from '#start/env.js'
 
 export default defineConfig({
   routePrefix: '/api/nova',   // POST /api/nova/subscribe is registered here
@@ -84,7 +84,7 @@ ends at the cap. Put a rate limit on the route with `middleware`, so one account
 write subscriptions as fast as it can post:
 
 ```ts
-import { throttle } from '#start/limiter'   // limiter.define(...) from @c9up/blackhole/limiter
+import { throttle } from '#start/limiter.js'   // limiter.define(...) from @c9up/blackhole/limiter
 
 export default defineConfig({
   // ...
@@ -192,7 +192,7 @@ so the environment picks it, and no file changes between deployments:
 ```ts
 // config/nova.ts
 import { defineConfig, stores } from '@c9up/nova'
-import env from '#start/env'
+import env from '#start/env.js'
 
 export default defineConfig({
   default: env.get('NOVA_STORE'),

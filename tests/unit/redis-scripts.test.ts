@@ -15,8 +15,7 @@ import {
 } from "../../src/RedisSubscriptionStore.js";
 
 type Call =
-	| { command: "evalsha"; sha1: string }
-	| { command: "script"; sha1: string };
+	{ command: "evalsha"; sha1: string } | { command: "script"; sha1: string };
 
 class ScriptCacheClient implements SubscriptionRedisClient {
 	readonly calls: Call[] = [];

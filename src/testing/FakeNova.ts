@@ -72,8 +72,7 @@ export interface FakeNovaPredicate {
 }
 
 export type FakeNovaPredicateArg =
-	| FakeNovaPredicate
-	| ((captured: CapturedPush) => boolean);
+	FakeNovaPredicate | ((captured: CapturedPush) => boolean);
 
 export class FakeNova {
 	#captured: CapturedPush[] = [];
